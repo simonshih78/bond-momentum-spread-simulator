@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>侍其資本 SHAKYA CAPITAL｜債券動能 × 信用利差動態輪動模擬器 v2.0</title>
+  <script src="vendor/tailwind.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif; }
+    .mono { font-family: 'JetBrains Mono',Consolas,'Courier New',monospace; }
+    input[type=range] { accent-color:#3b82f6; width:100%; }
+    .inp { width:100%; background:#020617; border:1px solid #1e293b; border-radius:.5rem; padding:.35rem .55rem; font-size:.75rem; color:#fff; }
+    .inp:focus { outline:none; border-color:#3b82f6; }
+    .lbl { font-size:11px; color:#94a3b8; display:block; margin-bottom:.2rem; }
+    .card { background:#0f172a; border:1px solid #1e293b; border-radius:.75rem; padding:1.1rem; }
+    .sec { font-size:.75rem; font-weight:700; letter-spacing:.03em; padding-top:.75rem; border-top:1px solid #1e293b; }
+    .badge { font-size:10px; padding:1px 6px; border-radius:4px; border:1px solid; white-space:nowrap; }
+    .scn { font-size:11px; padding:.3rem .55rem; border-radius:.4rem; background:#1e293b; border:1px solid #334155; color:#e2e8f0; cursor:pointer; }
+    .scn:hover { background:#334155; }
+    .row { display:grid; grid-template-columns: 1fr 110px 110px; gap:.5rem; padding:.32rem 0; border-bottom:1px solid rgba(30,41,59,.6); font-size:.75rem; }
+    table.src td, table.src th { padding:.45rem .5rem; border-bottom:1px solid #1e293b; vertical-align:top; font-size:11.5px; }
+    @media print { header, #controls, .noprint { display:none !important; } body { background:#fff; color:#000; } }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50 px-6 py-3 flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-indigo-600/20 border border-indigo-500/30 rounded-lg text-indigo-400"><i data-lucide="activity" class="w-6 h-6"></i></div>
+      <div>
+        <h1 class="text-lg font-bold text-white flex flex-wrap items-center gap-2">
+          債券動能 (DMFI) × 高收益信用利差 (HY OAS) 動態戰情模擬器
+          <span class="badge bg-emerald-500/15 text-emerald-300 border-emerald-500/30">v2.0 機構校正版</span>
+          <span class="badge bg-amber-500/15 text-amber-300 border-amber-500/30">侍其資本 SHAKYA CAPITAL</span>
+        </h1>
+        <p class="text-xs text-slate-400">Optimal Momentum 雙動能輪動 • Verdad 五因子報酬拆解（含違約本金與匯率）• 430bp 崩盤雷達 • 雙維度熱力矩陣</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 noprint">
+      <a href="https://simonshih78.github.io/" class="scn flex items-center gap-1 border-slate-600 text-slate-200"><i data-lucide="home" class="w-3.5 h-3.5"></i>研究總目錄</a>
+      <a href="#cashflow-sec" class="scn flex items-center gap-1 border-amber-500/50 text-amber-300 font-semibold"><i data-lucide="coins" class="w-3.5 h-3.5"></i>扣違約實質領現圖</a>
+      <a href="#verdad-sec" class="scn flex items-center gap-1 border-purple-500/40 text-purple-300"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>430bp 崩盤雷達</a>
+      <a href="#dmfi-sec" class="scn flex items-center gap-1 border-emerald-500/40 text-emerald-300"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i>DMFI 債券跑贏股市實證</a>
+      <a href="#hm-card" class="scn flex items-center gap-1 border-blue-500/40 text-blue-300"><i data-lucide="grid" class="w-3.5 h-3.5"></i>利率×利差熱力矩陣</a>
+      <a href="#sources" class="scn flex items-center gap-1"><i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>來源 Dashboard</a>
+      <button id="btn-share" class="scn flex items-center gap-1"><i data-lucide="link" class="w-3.5 h-3.5"></i>複製連結</button>
+      <button id="btn-reset" class="scn flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>重設預設值</button>
+      <button onclick="window.print()" class="scn flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i>列印 / PDF</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+    <div class="rounded-lg border border-indigo-700/40 bg-indigo-950/30 px-4 py-2.5 text-[12px] text-indigo-200 leading-relaxed">
+      <b>💡 核心研究結論（Gary Antonacci × Verdad Research｜侍其資本量化校核）：</b>
+      (1) <b>死抱長天期公債無法跑贏股市</b>（1900~2022 實質年化僅 1.7%、最大實質回撤 -68%），唯有透過<b>「雙動能輪動（DMFI）」+「短中期信評甜區」</b>才能以 1/3 波動創造長期複利；
+      (2) 公司債報酬必須拆解為<b>「票息 Carry × 無風險利率 Rate × 信用利差 Spread − 預期違約本金耗損 + 匯率 FX」</b>，切勿落入 CCC 表面高息陷阱；
+      (3) <b>高收益債利差（HY OAS）突破 10 年中位數 430 bps</b> 是 1954 年以來 100% 股市大崩盤（&gt;30% 回撤）的先行指標。
+    </div>
+
+    <!-- Top 5 KPIs -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="card"><div class="text-[11px] text-slate-400">票面殖利率 YTM / 扣違約實質息率</div>
+        <div id="k-ytm" class="text-lg font-black mono mt-1">-</div><div id="k-ytm-s" class="text-[11px] mono text-slate-400 mt-1">-</div></div>
+      <div class="card"><div class="text-[11px] text-slate-400">1年期預期台幣總報酬（壓力拆解後）</div>
+        <div id="k-ret" class="text-xl font-black mono mt-1">-</div><div id="k-ret-s" class="text-[11px] mono text-slate-400 mt-1">-</div></div>
+      <div class="card"><div class="text-[11px] text-slate-400">利率 vs 信用利差 價格衝擊拆解</div>
+        <div id="k-decomp" class="text-lg font-black mono mt-1">-</div><div id="k-decomp-s" class="text-[11px] mono text-slate-400 mt-1">-</div></div>
+      <div class="card"><div class="text-[11px] text-slate-400">Verdad 430bp 信用風險燈號</div>
+        <div id="k-regime" class="text-xl font-black mono mt-1">-</div><div id="k-regime-s" class="text-[11px] mono text-slate-400 mt-1">-</div></div>
+      <div class="card"><div class="text-[11px] text-slate-400">DMFI 雙動能戰術配置建議</div>
+        <div id="k-dmfi" class="text-base font-black mt-1">-</div><div id="k-dmfi-s" class="text-[11px] mono text-slate-400 mt-1">-</div></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- ===== 左側：參數控制台 ===== -->
+      <div id="controls" class="lg:col-span-5 card space-y-3">
+        <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="sliders" class="w-4 h-4 text-indigo-400"></i>債券部位與宏觀壓力參數設定</h2>
+
+        <div class="sec text-blue-400">一、投資本金、年限與目標債券信評類別（Verdad 5Y 曲線）</div>
+        <div><div class="flex justify-between text-xs"><span class="lbl">投資本金（萬元）</span><span id="l-cap" class="mono">-</span></div>
+          <input type="range" id="cap" min="100" max="5000" step="50" value="1000"></div>
+        <div>
+          <label class="lbl">選擇債券信用評級（自動帶入歷史中位數利差、違約率、回收率與存續期）</label>
+          <select id="rating" class="inp font-semibold">
+            <option value="AAA_AA">AAA / AA 頂級公債與機構債（中位數 OAS 55bp）</option>
+            <option value="A">A 級優質投資等級公司債（中位數 OAS 85bp）</option>
+            <option value="BBB">BBB 級投資等級公司債 LQD（中位數 OAS 145bp）</option>
+            <option value="BB" selected>BB 級高收益品質層 — Verdad 推薦甜區（中位數 OAS 275bp）</option>
+            <option value="B">B 級高收益中位層 — 追蹤 HY 大盤（中位數 OAS 430bp）</option>
+            <option value="CCC">CCC 級高風險垃圾債 — 尾端違約敏感（中位數 OAS 820bp）</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div><label class="lbl">公債基準息 %</label><input class="inp mono" type="number" id="tsy" value="4.00" step="0.05"></div>
+          <div><label class="lbl">信用利差 (bp)</label><input class="inp mono" type="number" id="oas" value="275" step="5"></div>
+          <div><label class="lbl">存續期間 (年)</label><input class="inp mono" type="number" id="dur" value="4.5" step="0.5"></div>
+          <div><label class="lbl">模擬年限 (年)</label><input class="inp mono" type="number" id="horizon" value="10" step="1" min="3" max="30"></div>
+        </div>
+        <p class="text-[10px] text-slate-500">Verdad 實證：當 3~5 年期公債殖利率約 4.0% 且 BB 級利差約 200~275bp 時，短存續期提供 ~6%+ 殖利率且具備極強抗跌保護。</p>
+
+        <div class="sec text-rose-400">二、宏觀情境一鍵切換（利率 × 信用利差 × 台幣匯率）</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="scn" data-scn="sweet">🌟 Verdad 短債甜區 (基準)</button>
+          <button class="scn" data-scn="y2022">🔥 2022 暴力升息 (利率傷、台幣貶)</button>
+          <button class="scn" data-scn="cross430">⚠️ 利差突破 430bp 警戒線</button>
+          <button class="scn" data-scn="recession">🚨 NBER 衰退期利差全面擴大</button>
+          <button class="scn" data-scn="flight">🛡️ 衰退降息避險 (公債漲、垃圾債崩)</button>
+        </div>
+        <div><div class="flex justify-between text-xs"><span class="lbl">公債無風險殖利率變動 Δy（bp）</span><span id="l-dy" class="mono">-</span></div>
+          <input type="range" id="dy" min="-200" max="300" step="5" value="0"></div>
+        <div><div class="flex justify-between text-xs"><span class="lbl">該債券信用利差變動 ΔOAS（bp）</span><span id="l-doas" class="mono">-</span></div>
+          <input type="range" id="doas" min="-150" max="600" step="10" value="0"></div>
+        <div><div class="flex justify-between text-xs"><span class="lbl">USD/TWD 匯率變動 %（負值 = 台幣升值）</span><span id="l-fx" class="mono">-</span></div>
+          <input type="range" id="fx" min="-15" max="20" step="0.5" value="0"></div>
+        <div><div class="flex justify-between text-xs"><span class="lbl">大盤高收益債指標利差（HY Index OAS，bp）</span><span id="l-hyoas" class="mono">-</span></div>
+          <input type="range" id="hyoas" min="250" max="1200" step="10" value="380">
+          <p class="text-[10px] text-slate-500">10 年歷史中位數為 <b>430 bps (4.30%)</b>；突破 430 bps 即封鎖信用債准入並進入非線性崩盤警戒區。</p></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="lbl">年化違約率倍率（1x=歷史均值）</label><input class="inp mono" type="number" id="defmult" value="1.0" step="0.25" min="0" max="5"></div>
+          <div><label class="lbl">違約回收率 Recovery %</label><input class="inp mono" type="number" id="recov" value="42" step="2" min="0" max="95"></div>
+        </div>
+
+        <div class="sec text-emerald-400">三、Optimal Momentum 雙動能濾網（DMFI 相對強弱 + 絕對趨勢）</div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="lbl">3M 國庫券利率 % (T-Bill)</label><input class="inp mono" type="number" id="tbill" value="4.50" step="0.1"></div>
+          <div><label class="lbl">信用債近6M動能 %</label><input class="inp mono" type="number" id="mom_cred" value="5.8" step="0.2"></div>
+          <div><label class="lbl">中期公債近6M動能 %</label><input class="inp mono" type="number" id="mom_tsy" value="3.2" step="0.2"></div>
+        </div>
+
+        <div class="sec text-purple-400 flex justify-between items-center">
+          <span>四、選配：券商不限用途質押槓桿（測試維持率安全邊際）</span>
+          <label class="flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer"><input type="checkbox" id="pon"> 啟用槓桿</label>
+        </div>
+        <div id="pbox" class="space-y-2 hidden">
+          <div><div class="flex justify-between text-xs"><span class="lbl">質押借款成數（佔本金 %）</span><span id="l-pltv" class="mono">-</span></div>
+            <input type="range" id="pltv" min="10" max="60" step="5" value="30"></div>
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <div><label class="lbl">質押借貸利率 %</label><input class="inp mono" type="number" id="prate" value="3.20" step="0.05"></div>
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-300 pt-3 cursor-pointer">
+              <input type="checkbox" id="pcollat"> 加碼部位一併併入整戶擔保品
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 右側：即時分析與圖表 ===== -->
+      <div class="lg:col-span-7 space-y-5">
+        <!-- 報酬因子拆解對帳表 -->
+        <div class="card">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>Verdad 債券總報酬五因子拆解（票息 × 利率 × 利差 − 違約 + 匯率）</h2>
+            <span id="rating-badge" class="badge bg-indigo-500/15 text-indigo-300 border-indigo-500/30">-</span>
+          </div>
+          <div class="row text-[11px] text-slate-400 font-semibold"><span>報酬來源因子</span><span class="text-right">年化貢獻 %</span><span class="text-right">金額影響 (萬)</span></div>
+          <div id="decomp-rows"></div>
+          <p class="text-[10px] text-slate-500 mt-2">依據 Verdad《Inside the High-Yield Spread》：定價採起始殖利率修正折現 <code>(1 + Δy/(1+y₀))^(-D) − 1</code> 與差額利差拆解，且 BB/B/CCC 納入可贖回債負凸性（Call Price Cap）。</p>
+        </div>
+
+        <!-- DMFI & 430bp 診斷卡 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="card space-y-2">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xs font-bold text-slate-200 flex items-center gap-2"><i data-lucide="compass" class="w-4 h-4 text-emerald-400"></i>Optimal Momentum (DMFI) 雙動能導航</h3>
+              <span id="dmfi-badge" class="badge">-</span>
+            </div>
+            <div id="dmfi-info" class="text-[11.5px] space-y-1.5"></div>
+          </div>
+
+          <div class="card space-y-2">
+            <div class="flex justify-between items-center">
+              <h3 class="text-xs font-bold text-slate-200 flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>Verdad 430bp 信用利差溫度計 &amp; 質押維持率</h3>
+              <span id="hy-badge" class="badge">-</span>
+            </div>
+            <div id="hy-info" class="text-[11.5px] space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 圖表 1：全信評 (AAA~CCC) 報酬拆解對比 -->
+        <div class="card">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <h3 class="text-xs font-bold text-slate-200 flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-400"></i>全信評（AAA ~ CCC）在當前壓力情境下之「利率 vs 利差 vs 違約」報酬拆解對比</h3>
+            <span class="text-[10px] text-slate-400">一眼看出哪個信評處於高勝率甜區、哪個信評暴露於尾端違約風險</span>
+          </div>
+          <div class="h-64"><canvas id="chart-ratings"></canvas></div>
+        </div>
+
+        <!-- 雙維度壓力測試熱力矩陣 -->
+        <div id="hm-card" class="card space-y-2.5 noprint">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-slate-200 flex items-center gap-2"><i data-lucide="grid" class="w-4 h-4 text-rose-400"></i>公債殖利率變動 (Δy) × 信用利差變動 (ΔOAS) 雙維度壓力測試熱力矩陣</h3>
+              <p class="text-[10px] text-slate-400 mt-0.5">點擊任一格即可直接將該「Δ公債殖利率 × Δ信用利差」套用至上方主模擬器（同時反映當前匯率與槓桿）</p>
+            </div>
+            <div class="flex gap-1">
+              <button class="scn hm-btn border-blue-500 text-blue-300" data-hm="ret">總報酬率 %</button>
+              <button class="scn hm-btn" data-hm="pnl">損益金額 (萬)</button>
+              <button class="scn hm-btn" data-hm="mr">質押維持率 %</button>
+            </div>
+          </div>
+          <div id="hm-wrap" class="overflow-x-auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 專區零：投入本金 × 扣除預期違約後實質可領現金流試算 ===== -->
+    <section id="cashflow-sec" class="card space-y-4 border-amber-500/30">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="coins" class="w-5 h-5 text-amber-400"></i>
+            投入本金 × 每年／每月實質永續現金流試算圖（票息 − 預期違約本金耗損 − 質押利息）
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            已扣除歷史預期違約損失（避免將 CCC 垃圾債表面高配息誤當永續現金流），點擊柱狀圖可直接切換投入本金
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 noprint">
+          <span class="text-[11px] text-slate-400 mr-1">快速切換本金：</span>
+          <button class="scn cap-quick" data-cap="300">300萬</button>
+          <button class="scn cap-quick" data-cap="500">500萬</button>
+          <button class="scn cap-quick border-amber-500/60 text-amber-300" data-cap="1000">1,000萬</button>
+          <button class="scn cap-quick" data-cap="2000">2,000萬</button>
+          <button class="scn cap-quick" data-cap="3000">3,000萬</button>
+          <button class="scn cap-quick" data-cap="5000">5,000萬</button>
+        </div>
+      </div>
+
+      <!-- Yield Trap 警告橫幅 -->
+      <div id="yield-trap-warn" class="hidden rounded-lg border border-rose-500/40 bg-rose-950/35 px-3.5 py-2 text-[11.5px] text-rose-200 leading-relaxed"></div>
+
+      <!-- 4 個現金流核心 KPI 卡 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3 rounded-lg bg-slate-900/90 border border-slate-800">
+          <div class="text-[11px] text-slate-400">當前投入本金 / 總持倉規模</div>
+          <div id="cf-cap" class="text-lg font-black mono text-white mt-0.5">-</div>
+          <div id="cf-cap-s" class="text-[11px] mono text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-900/90 border border-emerald-500/30">
+          <div class="text-[11px] text-emerald-300 font-semibold">每年扣違約實質淨現金（萬 / 年）</div>
+          <div id="cf-annual" class="text-lg font-black mono text-emerald-400 mt-0.5">-</div>
+          <div id="cf-annual-s" class="text-[11px] mono text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-900/90 border border-amber-500/30">
+          <div class="text-[11px] text-amber-300 font-semibold">折合每月實質永續領現（元 / 月）</div>
+          <div id="cf-monthly" class="text-lg font-black mono text-amber-400 mt-0.5">-</div>
+          <div id="cf-monthly-s" class="text-[11px] mono text-slate-400 mt-0.5">-</div>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-900/90 border border-sky-500/30">
+          <div class="text-[11px] text-sky-300 font-semibold">模擬年限累計實質收益（單利 vs 扣違約複利）</div>
+          <div id="cf-10y" class="text-lg font-black mono text-sky-400 mt-0.5">-</div>
+          <div id="cf-10y-s" class="text-[11px] mono text-slate-400 mt-0.5">-</div>
+        </div>
+      </div>
+
+      <!-- 雙圖表 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-200">📊 圖表 A：投入不同本金（100萬～5,000萬）每年實質可拿多少現金？</span>
+            <span class="text-[10px] text-amber-300">★ 點擊任一柱可直接帶入本金</span>
+          </div>
+          <div class="h-72"><canvas id="chart-cash-scale"></canvas></div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-200">📈 圖表 B：當前本金「逐年實質現金流」與「累積入袋總額」軌跡</span>
+            <span class="text-[10px] text-slate-400">對比：每年領出花用 vs. 扣違約再投入滾雪球</span>
+          </div>
+          <div class="h-72"><canvas id="chart-cash-yearly"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 速查表 -->
+      <div class="space-y-2 pt-1">
+        <div class="text-xs font-bold text-slate-200">📋 投入本金級距 × 實質永續現金速查表（依當前設定：<span id="cf-table-tag" class="text-amber-300 mono">-</span>）</div>
+        <div class="overflow-x-auto">
+          <table class="src w-full text-[11.5px]">
+            <thead class="text-slate-400 text-left">
+              <tr>
+                <th>投入自有本金</th>
+                <th class="text-right">總持倉規模</th>
+                <th class="text-right text-sky-300">公債配息 (萬/年)</th>
+                <th class="text-right text-emerald-300">利差配息 (萬/年)</th>
+                <th class="text-right text-orange-300">預期違約耗損 (萬/年)</th>
+                <th class="text-right text-rose-300">質押利息 (萬/年)</th>
+                <th class="text-right text-amber-300 font-bold">扣違約實質淨現金</th>
+                <th class="text-right text-amber-200 font-bold">實質月領 (元/月)</th>
+                <th class="text-right text-indigo-300">10年累積 (萬)</th>
+              </tr>
+            </thead>
+            <tbody id="cash-scale-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 專區一：Verdad 430bp 非線性尾端風險雷達 + 2610868.jpg 實證對照 ===== -->
+    <section id="verdad-sec" class="card space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="alert-octagon" class="w-5 h-5 text-purple-400"></i>Verdad 實證：高收益債利差（HY Spread）突破 10 年中位數 430 bps 之非線性崩盤鐵律</h2>
+          <p class="text-xs text-slate-400 mt-0.5">結合實證散佈圖 <code>2610868.jpg</code> 與 1954~2020 年 23 次突破 430 bps 事件後之跨資產 3 個月前瞻報酬分布</p>
+        </div>
+        <span class="badge bg-purple-500/15 text-purple-300 border-purple-500/30">Managing Risk When Credit Spreads Rise</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-5 space-y-2">
+          <div class="rounded-lg overflow-hidden border border-slate-700 bg-white p-2">
+            <img src="2610868.jpg" alt="HY Spread Level vs Max Drawdown Level" class="w-full h-auto rounded">
+          </div>
+          <div class="text-[11.5px] text-slate-300 bg-slate-900/90 border border-purple-500/30 rounded-lg p-3 leading-relaxed">
+            <b class="text-purple-300">📊 圖表解讀（2610868.jpg）：</b><br>
+            • <b>橫軸 (HY Spread Level)</b>：高收益債信用利差（0% ~ 20%）。<br>
+            • <b>縱軸 (Max Drawdown Level)</b>：S&amp;P 500 股市最大回撤幅度（0% ~ -60%）。<br>
+            • <b>紫色虛線框關鍵結論</b>：1954~2020 年間，<b>所有超過 -30% 的毀滅性崩盤（右下角紫色框區），100% 發生在 HY 利差高於 10 年中位數（約 4.30% / 430 bps）的環境下！</b>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-3">
+          <div class="text-xs font-bold text-slate-200">1954~2020 年 HY 利差觸及 430 bps 後之 23 次歷史事件統計（10 次利差回落 vs. 13 次利差持續擴大）</div>
+          <div class="overflow-x-auto">
+            <table class="src w-full text-[11.5px]">
+              <thead class="text-slate-400 text-left">
+                <tr>
+                  <th>資產類別</th>
+                  <th class="text-right text-emerald-400">利差回落 (10次)<br>3M 平均報酬</th>
+                  <th class="text-right text-amber-400">利差續飆 (13次)<br>3M 平均報酬</th>
+                  <th class="text-right text-rose-400">利差續飆後段班<br>(最差20%分位 3M)</th>
+                  <th class="text-right">極端最大回撤</th>
+                  <th>Verdad 戰術應對法則</th>
+                </tr>
+              </thead>
+              <tbody id="verdad-430-body"></tbody>
+            </table>
+          </div>
+          <div class="h-56 pt-2"><canvas id="chart-rating-curve"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 專區二：Optimal Momentum (Gary Antonacci) 實證與四策略推演 ===== -->
+    <section id="dmfi-sec" class="card space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i>Optimal Momentum 實證：雙動能動態債券 (DMFI) vs. Verdad 430bp 風控 vs. 靜態持債</h2>
+          <p class="text-xs text-slate-400 mt-0.5">左側為 Gary Antonacci 1970/01 ~ 2023/06（53.5 年）歷史實證數據；右側為參數化多週期壓力推演（含動能滯後與換倉摩擦）</p>
+        </div>
+        <span class="badge bg-emerald-500/15 text-emerald-300 border-emerald-500/30">Dual Momentum Fixed Income (DMFI)</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 space-y-3">
+          <div class="text-xs font-bold text-slate-200">1970~2023 歷史實證績效對照：DMFI 雙動能債券 vs. S&amp;P 500 vs. 傳統買進持有長債</div>
+          <div class="overflow-x-auto">
+            <table class="src w-full text-[11.5px]">
+              <thead class="text-slate-400 text-left">
+                <tr>
+                  <th>核心績效與風險指標</th>
+                  <th class="text-right text-emerald-400">DMFI 雙動能債券</th>
+                  <th class="text-right text-blue-400">S&amp;P 500 美股</th>
+                  <th class="text-right text-amber-400">死抱長天期公債</th>
+                  <th>實戰意義解讀</th>
+                </tr>
+              </thead>
+              <tbody id="antonacci-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-200">四策略參數化複利軌跡（錨定當前殖利率結構、含動能滯後與摩擦）</span>
+          </div>
+          <div class="h-64"><canvas id="chart-wealth"></canvas></div>
+          <p class="text-[10px] text-slate-500">註：右圖為依您左側殖利率、利差與匯率設定之參數化多週期推演（DMFI 第 1 年承受 35% 反應滯後且每年扣 80bp 換倉磨損，非事後諸葛或績效保證）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 專區三：文獻連結與來源證明 Dashboard ===== -->
+    <section id="sources" class="card space-y-4">
+      <h2 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="book-open-check" class="w-5 h-5 text-emerald-400"></i>研究文獻與數據來源證明 Dashboard（核對日 2026-12-07）</h2>
+      <p class="text-[11.5px] text-slate-400">本專案整合三篇核心機構研究文獻與實證圖檔 <code>2610868.jpg</code>，並已完成固定收益定價、可贖回債負凸性、違約本金耗損與匯率歸因之系統校核：</p>
+
+      <div id="ref-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <div class="overflow-x-auto pt-2">
+        <table class="src w-full">
+          <thead class="text-slate-400 text-left">
+            <tr><th>#</th><th>研究主題 / 定價法則</th><th>本模擬器採用的量化規則與實證數據</th><th>原始文獻 / 官方資料庫來源</th><th>驗證等級</th></tr>
+          </thead>
+          <tbody id="src-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-6 border-t border-slate-900 space-y-1">
+    <div><b class="text-slate-300">侍其資本 SHAKYA CAPITAL</b> • 債券動能 (DMFI) × 高收益信用利差 (Verdad) 動態輪動模擬器 v2.0</div>
+    <div>僅供量化研究與風控教育，不構成投資建議 • <a href="https://simonshih78.github.io/" class="text-indigo-400 hover:underline">返回研究總目錄 ↗</a></div>
+  </footer>
+  <script src="js/sources.js?v=2.0"></script>
+  <script src="js/model.js?v=2.0"></script>
+</body>
+</html>
